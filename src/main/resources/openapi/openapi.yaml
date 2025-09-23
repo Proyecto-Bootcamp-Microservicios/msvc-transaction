@@ -1,0 +1,824 @@
+openapi: 3.0.3
+info:
+  title: Transaction Service API
+  version: 1.0.0
+  description: API for managing financial transactions (deposits, withdrawals, payments and transfers)
+
+servers:
+  - url: http://localhost:8080
+
+paths:
+  /transactions/transfer:
+    post:
+      summary: Create a new transfer between accounts
+      operationId: createTransfer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+      responses:
+        '200':
+          description: Transfer created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferResponse'
+        '400':
+          description: Bad request - Validation errors
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /transactions/payment:
+    post:
+      summary: Create a new payment transaction
+      operationId: createPayment
+      parameters:
+        - name: accountNumber
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Account number for the payment
+          example: "ACC-001"
+        - name: amount
+          in: query
+          required: true
+          schema:
+            type: number
+            format: double
+            minimum: 0.01
+          description: Payment amount
+          example: 100.50
+        - name: description
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Payment description
+          example: "Service payment"
+        - name: customerDocumentType
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Customer document type
+          example: "DNI"
+        - name: customerDocumentNumber
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Customer document number
+          example: "12345678"
+      responses:
+        '200':
+          description: Payment created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+        '400':
+          description: Bad request - Validation errors
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /transactions/deposit:
+    post:
+      summary: Create a new deposit transaction
+      operationId: createDeposit
+      parameters:
+        - name: accountNumber
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Account number for the deposit
+          example: "ACC-001"
+        - name: amount
+          in: query
+          required: true
+          schema:
+            type: number
+            format: double
+            minimum: 0.01
+          description: Deposit amount
+          example: 500.00
+        - name: description
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Deposit description
+          example: "Cash deposit"
+        - name: customerDocumentType
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Customer document type
+          example: "DNI"
+        - name: customerDocumentNumber
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Customer document number
+          example: "12345678"
+      responses:
+        '200':
+          description: Deposit created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+        '400':
+          description: Bad request - Validation errors
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /transactions/withdrawal:
+    post:
+      summary: Create a new withdrawal transaction
+      operationId: createWithdrawal
+      parameters:
+        - name: accountNumber
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Account number for the withdrawal
+          example: "ACC-001"
+        - name: amount
+          in: query
+          required: true
+          schema:
+            type: number
+            format: double
+            minimum: 0.01
+          description: Withdrawal amount
+          example: 200.00
+        - name: description
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Withdrawal description
+          example: "Cash withdrawal"
+        - name: customerDocumentType
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Customer document type
+          example: "DNI"
+        - name: customerDocumentNumber
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Customer document number
+          example: "12345678"
+      responses:
+        '200':
+          description: Withdrawal created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+        '400':
+          description: Bad request - Validation errors
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /transactions:
+    get:
+      summary: Get all transactions
+      operationId: getAllTransactions
+      responses:
+        '200':
+          description: List of all transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransactionResponse'
+
+  /transactions/{id}:
+    get:
+      summary: Get a transaction by ID
+      operationId: getTransactionById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Transaction ID
+          example: "64f3cbb5f8a1e53d2f7c34e1"
+      responses:
+        '200':
+          description: Transaction found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+        '404':
+          description: Transaction not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /transactions/transaction-id/{transactionId}:
+    get:
+      summary: Get a transaction by transaction ID
+      operationId: getTransactionByTransactionId
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Transaction business ID
+          example: "TXN-001"
+      responses:
+        '200':
+          description: Transaction found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+        '404':
+          description: Transaction not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /transactions/account/{accountNumber}:
+    get:
+      summary: Get all transactions for a specific account
+      operationId: getTransactionsByAccountNumber
+      parameters:
+        - name: accountNumber
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Account number
+          example: "ACC-001"
+      responses:
+        '200':
+          description: List of transactions for the account
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransactionResponse'
+
+  /transactions/account/{accountNumber}/commissions:
+    get:
+      summary: Get commissions for a specific account and date range
+      operationId: getCommissionsByAccountAndDateRange
+      parameters:
+        - name: accountNumber
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Account number
+          example: "ACC-001"
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+          description: Start date for the commission query
+          example: "2025-01-01T00:00:00"
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+          description: End date for the commission query
+          example: "2025-12-31T23:59:59"
+      responses:
+        '200':
+          description: List of commissions for the specified period
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommissionResponse'
+  /transactions/charge:
+    post:
+      summary: Create a credit card charge transaction
+      operationId: createCreditCardCharge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreditCardChargeRequest'
+      responses:
+        '200':
+          description: Charge transaction created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+        '400':
+          description: Bad request - Validation errors
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /transactions/debit-purchase:
+    post:
+      summary: Create a debit card purchase transaction with cascade payment
+      operationId: createDebitCardPurchase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DebitCardPurchaseRequest'
+      responses:
+        '200':
+          description: Debit card purchase created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebitCardPurchaseResponse'
+        '400':
+          description: Bad request - Validation errors
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    TransferRequest:
+      type: object
+      required:
+        - transactionId
+        - sourceAccountNumber
+        - destinationAccountNumber
+        - amount
+      properties:
+        transactionId:
+          type: string
+          description: Unique transaction identifier
+          example: "TXN-001"
+        sourceAccountNumber:
+          type: string
+          description: Source account number
+          example: "ACC-001"
+        destinationAccountNumber:
+          type: string
+          description: Destination account number
+          example: "ACC-002"
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          description: Transfer amount
+          example: 100.50
+        description:
+          type: string
+          description: Transfer description
+          example: "Transfer between accounts"
+        customerDocumentType:
+          type: string
+          description: Customer document type
+          example: "DNI"
+        customerDocumentNumber:
+          type: string
+          description: Customer document number
+          example: "12345678"
+
+    TransferResponse:
+      type: object
+      required:
+        - transferId
+        - sourceAccountNumber
+        - destinationAccountNumber
+        - status
+        - createdAt
+      properties:
+        transferId:
+          type: string
+          description: Transfer unique identifier
+          example: "TXF-001"
+        sourceTransactionId:
+          type: string
+          description: Source transaction ID
+          example: "TXN-001"
+        destinationTransactionId:
+          type: string
+          description: Destination transaction ID
+          example: "TXN-002"
+        sourceAccountNumber:
+          type: string
+          description: Source account number
+          example: "ACC-001"
+        destinationAccountNumber:
+          type: string
+          description: Destination account number
+          example: "ACC-002"
+        transactions:
+          type: array
+          description: List of related transactions
+          items:
+            $ref: '#/components/schemas/TransactionResponse'
+        status:
+          type: string
+          description: Transfer status
+          enum: [PENDING, COMPLETED, FAILED, CANCELLED]
+          example: "COMPLETED"
+        message:
+          type: string
+          description: Transfer result message
+          example: "Transfer completed successfully"
+        createdAt:
+          type: string
+          format: date-time
+          description: Transfer creation timestamp
+          example: "2025-09-22T10:15:30Z"
+
+    TransactionRequest:
+      type: object
+      required:
+        - transactionId
+        - accountNumber
+        - operationType
+        - operationDirection
+        - amount
+      properties:
+        transactionId:
+          type: string
+          description: Unique transaction identifier
+          example: "TXN-001"
+        accountNumber:
+          type: string
+          description: Account number
+          example: "ACC-001"
+        operationType:
+          $ref: '#/components/schemas/OperationType'
+        operationDirection:
+          $ref: '#/components/schemas/OperationDirection'
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          description: Transaction amount
+          example: 100.50
+        description:
+          type: string
+          description: Transaction description
+          example: "Payment transaction"
+        destinationAccountNumber:
+          type: string
+          description: Destination account number (for transfers)
+          example: "ACC-002"
+        customerDocumentType:
+          type: string
+          description: Customer document type
+          example: "DNI"
+        customerDocumentNumber:
+          type: string
+          description: Customer document number
+          example: "12345678"
+    CreditCardChargeRequest:
+      type: object
+      required:
+        - transactionId
+        - cardId
+        - amount
+        - merchantName
+      properties:
+        transactionId:
+          type: string
+          description: Unique transaction identifier
+          example: "TXN-001"
+        cardId:
+          type: string
+          description: Credit card identifier
+          example: "684d1f4e8c3123456789abc"
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          description: Charge amount
+          example: 150.75
+        merchantName:
+          type: string
+          description: Merchant name where the charge was made
+          example: "Supermarket ABC"
+        description:
+          type: string
+          description: Charge description
+          example: "Grocery purchase"
+        authCode:
+          type: string
+          description: Authorization code from the payment processor
+          example: "AUTH-1234"
+        currency:
+          type: string
+          description: Currency code
+          example: "PEN"
+          default: "PEN"
+    TransactionResponse:
+      type: object
+      required:
+        - id
+        - transactionId
+        - accountNumber
+        - operationType
+        - operationDirection
+        - amount
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          description: Internal transaction ID
+          example: "64f3cbb5f8a1e53d2f7c34e1"
+        transactionId:
+          type: string
+          description: Business transaction ID
+          example: "TXN-001"
+        accountNumber:
+          type: string
+          description: Account number
+          example: "ACC-001"
+        operationType:
+          $ref: '#/components/schemas/OperationType'
+        operationDirection:
+          $ref: '#/components/schemas/OperationDirection'
+        amount:
+          type: number
+          format: double
+          description: Transaction amount
+          example: 100.50
+        commission:
+          type: number
+          format: double
+          description: Commission charged
+          example: 2.50
+        totalAmount:
+          type: number
+          format: double
+          description: Total amount (amount + commission)
+          example: 103.00
+        description:
+          type: string
+          description: Transaction description
+          example: "Payment transaction"
+        destinationAccountNumber:
+          type: string
+          description: Destination account number (for transfers)
+          example: "ACC-002"
+        customerDocumentType:
+          type: string
+          description: Customer document type
+          example: "DNI"
+        customerDocumentNumber:
+          type: string
+          description: Customer document number
+          example: "12345678"
+        status:
+          $ref: '#/components/schemas/TransactionStatus'
+        createdAt:
+          type: string
+          format: date-time
+          description: Transaction creation timestamp
+          example: "2025-09-22T10:15:30Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: Transaction last update timestamp
+          example: "2025-09-22T10:15:30Z"
+        errorMessage:
+          type: string
+          description: Error message if transaction failed
+          example: "Insufficient funds"
+        sourceTransactionId:
+          type: string
+          description: Source transaction ID (for transfers)
+          example: "TXN-001"
+        destinationTransactionId:
+          type: string
+          description: Destination transaction ID (for transfers)
+          example: "TXN-002"
+    DebitCardPurchaseRequest:
+      type: object
+      required:
+        - transactionId
+        - cardNumber
+        - amount
+        - merchantName
+        - accountsUsed
+      properties:
+        transactionId:
+          type: string
+          description: Unique transaction identifier
+          example: "DTX-123456789"
+        cardNumber:
+          type: string
+          description: Debit card number
+          example: "4111111111111111"
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          description: Total purchase amount
+          example: 250.50
+        merchantName:
+          type: string
+          description: Merchant name
+          example: "Supermarket XYZ"
+        description:
+          type: string
+          description: Purchase description
+          example: "Grocery purchase"
+        authCode:
+          type: string
+          description: Authorization code
+          example: "AUTH789012"
+        currency:
+          type: string
+          description: Currency code
+          example: "USD"
+          default: "USD"
+        accountsUsed:
+          type: array
+          description: List of accounts used in the cascade payment
+          items:
+            $ref: '#/components/schemas/AccountUsage'
+
+    AccountUsage:
+      type: object
+      required:
+        - accountId
+        - amountDeducted
+      properties:
+        accountId:
+          type: string
+          description: Account identifier
+          example: "ACC-001"
+        amountDeducted:
+          type: number
+          format: double
+          description: Amount deducted from this account
+          example: 150.25
+        remainingBalance:
+          type: number
+          format: double
+          description: Remaining balance after deduction
+          example: 349.75
+        transactionReference:
+          type: string
+          description: Reference from account service
+          example: "TX-ACC-789"
+
+    DebitCardPurchaseResponse:
+      type: object
+      required:
+        - transactionId
+        - cardNumber
+        - totalAmount
+        - status
+        - accountsUsed
+      properties:
+        transactionId:
+          type: string
+          description: Transaction identifier
+          example: "DTX-123456789"
+        cardNumber:
+          type: string
+          description: Debit card number
+          example: "4111111111111111"
+        totalAmount:
+          type: number
+          format: double
+          description: Total purchase amount
+          example: 250.50
+        merchantName:
+          type: string
+          description: Merchant name
+          example: "Supermarket XYZ"
+        description:
+          type: string
+          description: Purchase description
+          example: "Grocery purchase"
+        authCode:
+          type: string
+          description: Authorization code
+          example: "AUTH789012"
+        status:
+          $ref: '#/components/schemas/TransactionStatus'
+        accountsUsed:
+          type: array
+          description: Accounts used in the payment
+          items:
+            $ref: '#/components/schemas/AccountUsage'
+        createdAt:
+          type: string
+          format: date-time
+          description: Transaction timestamp
+          example: "2025-09-22T10:15:30Z"
+    CommissionResponse:
+      type: object
+      required:
+        - transactionId
+        - operationType
+        - commission
+      properties:
+        transactionId:
+          type: string
+          description: Transaction ID
+          example: "TXN-001"
+        operationType:
+          $ref: '#/components/schemas/OperationType'
+        commission:
+          type: number
+          format: double
+          description: Commission amount
+          example: 2.50
+        description:
+          type: string
+          description: Commission description
+          example: "Transaction commission"
+
+    OperationType:
+      type: string
+      enum: [DEPOSIT, WITHDRAWAL, TRANSFER_INTERNAL, TRANSFER_EXTERNAL, PAYMENT, MAINTENANCE_FEE, CREDIT_CARD_CHARGE, DEBIT_CARD_PURCHASE]
+      description: Type of operation
+      example: "DEPOSIT"
+
+    OperationDirection:
+      type: string
+      enum: [IN, OUT]
+      description: Direction of the operation
+      example: "IN"
+
+    TransactionStatus:
+      type: string
+      enum: [PENDING, COMPLETED, FAILED, CANCELLED]
+      description: Transaction status
+      example: "COMPLETED"
+
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+        - timestamp
+      properties:
+        code:
+          type: string
+          description: Error code
+          example: "VALIDATION_ERROR"
+        message:
+          type: string
+          description: Error message
+          example: "Amount is required"
+        timestamp:
+          type: string
+          format: date-time
+          description: Error timestamp
+          example: "2025-09-22T10:15:30Z"

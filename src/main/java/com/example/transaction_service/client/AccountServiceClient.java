@@ -1,7 +1,7 @@
-package com.example.transaction_service.service;
+package com.example.transaction_service.client;
 
 import com.example.transaction_service.dto.AccountTransactionResponse;
-import com.example.transaction_service.dto.TransactionRequest;
+import com.example.transaction_service.model.TransactionRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;

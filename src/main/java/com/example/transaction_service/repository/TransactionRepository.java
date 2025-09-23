@@ -1,5 +1,6 @@
 package com.example.transaction_service.repository;
 
+import com.example.transaction_service.enums.TransactionStatus;
 import com.example.transaction_service.model.Transaction;
 import org.springframework.data.mongodb.repository.ReactiveMongoRepository;
 import org.springframework.stereotype.Repository;
@@ -17,7 +18,7 @@ public interface TransactionRepository extends ReactiveMongoRepository<Transacti
 
   Flux<Transaction> findByAccountNumberAndCreatedAtBetween(String accountNumber, LocalDateTime start, LocalDateTime end);
 
-  Flux<Transaction> findByStatus(String status);
+  Flux<Transaction> findByStatus(Mono<TransactionStatus> status);
 
   Flux<Transaction> findByCustomerDocumentNumber(String customerDocumentNumber);
 
