@@ -13,6 +13,7 @@ import com.example.transaction_service.model.TransactionResponse;
 import com.example.transaction_service.model.TransferResponse;
 import com.example.transaction_service.repository.TransactionRepository;
 import com.example.transaction_service.service.TransactionService;
+import com.example.transaction_service.util.TransactionUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,6 +34,7 @@ public class TransactionServiceImpl implements TransactionService {
 
   private final TransactionRepository transactionRepository;
   private final AccountServiceClient accountServiceClient;
+  private final TransactionUtils transactionUtils;
 
   @Override
   public Mono<TransactionResponse> createTransaction(TransactionRequest request) {
@@ -44,7 +46,7 @@ public class TransactionServiceImpl implements TransactionService {
           return transactionRepository.save(transaction);
         })
         .map(this::mapToResponse)
-        .doOnSuccess(response -> log.info("Transaction created successfully: {}", response.getTransactionId()))
+        .doOnSuccess(response -> log.info("Transaction created successfully: {}", response.getId()))
         .doOnError(error -> log.error("Error creating transaction: {} - {}", request.getTransactionId(), error.getMessage()));
   }
 
@@ -108,11 +110,7 @@ public class TransactionServiceImpl implements TransactionService {
         .map(this::mapToResponse);
   }
 
-  @Override
-  public Mono<TransactionResponse> getTransactionByTransactionId(String transactionId) {
-    return transactionRepository.findByTransactionId(transactionId)
-        .map(this::mapToResponse);
-  }
+
 
   @Override
   public Flux<TransactionResponse> getTransactionsByAccountNumber(String accountNumber) {
@@ -128,7 +126,7 @@ public class TransactionServiceImpl implements TransactionService {
 
   private Transaction buildTransaction(TransactionRequest request, AccountTransactionResponse accountResponse) {
     Transaction transaction = new Transaction();
-    transaction.setTransactionId(request.getTransactionId());
+    transaction.setId(request.getTransactionId());
     transaction.setAccountNumber(request.getAccountNumber());
 
     // Mapear enums del modelo a enums internos
@@ -152,8 +150,8 @@ public class TransactionServiceImpl implements TransactionService {
   private TransactionResponse mapToResponse(Transaction transaction) {
     TransactionResponse response = new TransactionResponse();
     response.setId(transaction.getId());
-    response.setTransactionId(transaction.getTransactionId());
-    response.setAccountNumber(transaction.getAccountNumber());
+    //response.setTransactionId(transaction.getTransactionId());
+    response.setAccountNumber(transactionUtils.defaultIfBlank(transaction.getAccountNumber()));
     response.setOperationType(mapToModelOperationType(transaction.getOperationType()));
     response.setOperationDirection(mapToModelOperationDirection(transaction.getOperationDirection()));
     response.setAmount(transaction.getAmount().doubleValue());
@@ -166,9 +164,9 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     response.setDescription(transaction.getDescription());
-    response.setDestinationAccountNumber(transaction.getDestinationAccountNumber());
-    response.setCustomerDocumentType(transaction.getCustomerDocumentType());
-    response.setCustomerDocumentNumber(transaction.getCustomerDocumentNumber());
+    response.setDestinationAccountNumber(transactionUtils.defaultIfBlank(transaction.getDestinationAccountNumber()));
+    response.setCustomerDocumentType(transactionUtils.defaultIfBlank(transaction.getCustomerDocumentType()));
+    response.setCustomerDocumentNumber(transactionUtils.defaultIfBlank(transaction.getCustomerDocumentNumber()));
     response.setStatus(mapToModelTransactionStatus(transaction.getStatus()));
     response.setCreatedAt(transaction.getCreatedAt().atOffset(java.time.ZoneOffset.UTC));
     response.setUpdatedAt(transaction.getUpdatedAt().atOffset(java.time.ZoneOffset.UTC));
@@ -187,7 +185,7 @@ public class TransactionServiceImpl implements TransactionService {
       .filter(transaction -> transaction.getCommission() != null && transaction.getCommission().compareTo(BigDecimal.ZERO) > 0)
       .map(transaction -> {
         CommissionResponse commission = new CommissionResponse();
-        commission.setTransactionId(transaction.getTransactionId());
+        commission.setTransactionId(transaction.getId());
         commission.setOperationType(mapToModelOperationType(transaction.getOperationType()));
         commission.setCommission(transaction.getCommission().doubleValue());
         commission.setDescription(transaction.getDescription());
@@ -199,33 +197,30 @@ public class TransactionServiceImpl implements TransactionService {
 
   @Override
   public Mono<TransactionResponse> createCreditCardCharge(CreditCardChargeRequest request) {
-    log.info("Creating credit card charge transaction: {} for card: {}",
-      request.getTransactionId(), request.getCardId());
+    log.info("Creating credit card charge transaction: {} ", request.getCardId());
 
     Transaction transaction = buildCreditCardChargeTransaction(request);
 
     return transactionRepository.save(transaction)
       .map(this::mapToResponse)
-      .doOnSuccess(response -> log.info("Credit card charge created successfully: {}",
-        response.getTransactionId()))
-      .doOnError(error -> log.error("Error creating credit card charge: {} - {}",
-        request.getTransactionId(), error.getMessage()));
+      .doOnSuccess(response -> log.info("Credit card charge created successfully"));
   }
 
   private Transaction buildCreditCardChargeTransaction(CreditCardChargeRequest request) {
     Transaction transaction = new Transaction();
-    transaction.setTransactionId(request.getTransactionId());
-    transaction.setAccountNumber(request.getCardId());
+    //transaction.setTransactionId(request.getTransactionId());
+    transaction.setAccountNumber("-");
+    transaction.setCardId(request.getCardId());
     transaction.setOperationType(OperationType.CREDIT_CARD_CHARGE);
     transaction.setOperationDirection(OperationDirection.OUT);
     transaction.setAmount(BigDecimal.valueOf(request.getAmount()));
     transaction.setDescription(buildChargeDescription(request));
     transaction.setStatus(TransactionStatus.COMPLETED);
-    transaction.setCreatedAt(LocalDateTime.now());
-    transaction.setUpdatedAt(LocalDateTime.now());
+    //transaction.setCreatedAt(LocalDateTime.now());
+    //transaction.setUpdatedAt(LocalDateTime.now());
 
     // Campos específicos de tarjeta de crédito
-    transaction.setDestinationAccountNumber(request.getMerchantName());
+    //transaction.setDestinationAccountNumber(request.getMerchantName());
     transaction.setSourceTransactionId(request.getAuthCode());
 
     return transaction;
@@ -234,10 +229,6 @@ public class TransactionServiceImpl implements TransactionService {
   private String buildChargeDescription(CreditCardChargeRequest request) {
     StringBuilder description = new StringBuilder();
     description.append("Credit card charge");
-
-    if (request.getMerchantName() != null) {
-      description.append(" at ").append(request.getMerchantName());
-    }
 
     if (request.getDescription() != null) {
       description.append(" - ").append(request.getDescription());
@@ -251,11 +242,28 @@ public class TransactionServiceImpl implements TransactionService {
   }
 
   @Override
+  public Mono<TransactionResponse> createCreditCardPayment(CreditCardPaymentRequest request) {
+    log.info("Creating credit card payment transaction for card: {}", request.getCardId());
+
+    Transaction transaction = new Transaction();
+    transaction.setAccountNumber("-");
+    transaction.setCardId(request.getCardId());
+    transaction.setOperationType(OperationType.CREDIT_CARD_PAYMENT);
+    transaction.setOperationDirection(OperationDirection.IN);
+    transaction.setAmount(BigDecimal.valueOf(request.getAmount()));
+    transaction.setDescription("Credit card payment");
+    transaction.setStatus(TransactionStatus.COMPLETED);
+
+    return transactionRepository.save(transaction)
+      .map(this::mapToResponse);
+  }
+
+  @Override
   public Mono<DebitCardPurchaseResponse> createDebitCardPurchase(DebitCardPurchaseRequest request) {
     log.info("Creating debit card purchase transaction: {} for card: {}",
-      request.getTransactionId(), request.getCardNumber());
+      request.getTransactionId(), request.getCardId());
 
-    // Crear transacciones individuales para cada cuenta usada
+    // transacciones individuales para cada cuenta usada
     return Flux.fromIterable(request.getAccountsUsed())
       .concatMap(accountUsage -> createIndividualAccountTransaction(request, accountUsage))
       .collectList()
@@ -269,8 +277,9 @@ public class TransactionServiceImpl implements TransactionService {
   private Mono<Transaction> createIndividualAccountTransaction(DebitCardPurchaseRequest request,
                                                                AccountUsage accountUsage) {
     Transaction transaction = new Transaction();
-    transaction.setTransactionId(generateSubTransactionId(request.getTransactionId(), accountUsage.getAccountId()));
+    //transaction.setTransactionId(generateSubTransactionId(request.getTransactionId(), accountUsage.getAccountId()));
     transaction.setAccountNumber(accountUsage.getAccountId());
+    transaction.setCardId(request.getCardId());
     transaction.setOperationType(OperationType.DEBIT_CARD_PURCHASE);
     transaction.setOperationDirection(OperationDirection.OUT);
     transaction.setAmount(BigDecimal.valueOf(accountUsage.getAmountDeducted()));
@@ -287,10 +296,6 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     return transactionRepository.save(transaction);
-  }
-
-  private String generateSubTransactionId(String mainTransactionId, String accountId) {
-    return mainTransactionId + "-" + accountId.substring(accountId.length() - 4);
   }
 
   private String buildDebitPurchaseDescription(DebitCardPurchaseRequest request, AccountUsage accountUsage) {
@@ -319,7 +324,8 @@ public class TransactionServiceImpl implements TransactionService {
                                                                List<Transaction> transactions) {
     DebitCardPurchaseResponse response = new DebitCardPurchaseResponse();
     response.setTransactionId(request.getTransactionId());
-    response.setCardNumber(request.getCardNumber());
+    //response.setCardNumber(request.getCardNumber());
+    //response.setCardId(request.getCardId());
     response.setTotalAmount(request.getAmount());
     response.setMerchantName(request.getMerchantName());
     response.setDescription(request.getDescription());
@@ -329,6 +335,21 @@ public class TransactionServiceImpl implements TransactionService {
     response.setCreatedAt(OffsetDateTime.now());
 
     return response;
+  }
+
+  @Override
+  public Flux<TransactionResponse> getLastCardMovements(String cardId) {
+    log.info("Getting all movements for card: {} ordered by date", cardId);
+
+    return transactionRepository.findByCardIdOrderByCreatedAtDesc(cardId)
+      .map(this::mapToResponse)
+      .doOnNext(transaction -> log.debug("Found transaction: {} for card: {}",
+        transaction.getId(), cardId))
+      .doOnComplete(() -> log.info("Movements retrieval completed for card: {}", cardId))
+      .switchIfEmpty(Flux.defer(() -> {
+        log.info("No movements found for card: {}", cardId);
+        return Flux.empty();
+      }));
   }
 
   private OperationType mapToInternalOperationType(com.example.transaction_service.model.OperationType modelType) {
@@ -359,6 +380,9 @@ public class TransactionServiceImpl implements TransactionService {
       case TRANSFER_EXTERNAL: return com.example.transaction_service.model.OperationType.TRANSFER_EXTERNAL;
       case TRANSFER_INTERNAL: return com.example.transaction_service.model.OperationType.TRANSFER_INTERNAL;
       case MAINTENANCE_FEE: return com.example.transaction_service.model.OperationType.MAINTENANCE_FEE;
+      case CREDIT_CARD_CHARGE: return com.example.transaction_service.model.OperationType.CREDIT_CARD_CHARGE;
+      case CREDIT_CARD_PAYMENT: return com.example.transaction_service.model.OperationType.CREDIT_CARD_PAYMENT;
+      case DEBIT_CARD_PURCHASE: return com.example.transaction_service.model.OperationType.DEBIT_CARD_PURCHASE;
       default: throw new IllegalArgumentException("Unknown operation type: " + internalType);
     }
   }

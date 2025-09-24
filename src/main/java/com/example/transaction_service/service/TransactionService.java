@@ -34,12 +34,6 @@ public interface TransactionService {
    */
   Mono<TransactionResponse> getTransactionById(String id);
 
-  /**
-   * Obtiene una transacción por su ID de transacción único
-   * @param transactionId ID único de la transacción
-   * @return Transacción encontrada
-   */
-  Mono<TransactionResponse> getTransactionByTransactionId(String transactionId);
 
   /**
    * Obtiene todas las transacciones de una cuenta específica
@@ -78,4 +72,18 @@ public interface TransactionService {
    * @return Respuesta de la transacción creada
    */
   Mono<DebitCardPurchaseResponse> createDebitCardPurchase(DebitCardPurchaseRequest request);
+
+  /**
+   * Crea una transacción de pago de tarjeta
+   * @param request Solicitud de pago con crédito
+   * @return Respuesta de la transacción creada
+   */
+  Mono<TransactionResponse> createCreditCardPayment(CreditCardPaymentRequest request);
+
+  /**
+   * Obtiene los últimos movimientos de una tarjeta
+   * @param cardId ID de la tarjeta
+   * @return Flux de transacciones asociadas a la tarjeta
+   */
+  Flux<TransactionResponse> getLastCardMovements(String cardId);
 }

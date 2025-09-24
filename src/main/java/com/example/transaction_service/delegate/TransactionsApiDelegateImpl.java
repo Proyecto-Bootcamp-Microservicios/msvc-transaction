@@ -95,7 +95,7 @@ public class TransactionsApiDelegateImpl implements TransactionsApiDelegate {
 
     return transactionService.createTransaction(request)
       .map(response -> {
-        log.info("Payment created successfully: {}", response.getTransactionId());
+        log.info("Payment created successfully: {}", response.getId());
         return ResponseEntity.ok(response);
       })
       .onErrorResume(error -> {
@@ -139,7 +139,7 @@ public class TransactionsApiDelegateImpl implements TransactionsApiDelegate {
 
     return transactionService.createTransaction(request)
       .map(response -> {
-        log.info("Deposit created successfully: {}", response.getTransactionId());
+        log.info("Deposit created successfully: {}", response.getId());
         return ResponseEntity.ok(response);
       })
       .onErrorResume(error -> {
@@ -183,7 +183,7 @@ public class TransactionsApiDelegateImpl implements TransactionsApiDelegate {
 
     return transactionService.createTransaction(request)
       .map(response -> {
-        log.info("Withdrawal created successfully: {}", response.getTransactionId());
+        log.info("Withdrawal created successfully: {}", response.getId());
         return ResponseEntity.ok(response);
       })
       .onErrorResume(error -> {
@@ -226,7 +226,7 @@ public class TransactionsApiDelegateImpl implements TransactionsApiDelegate {
 
     return transactionService.getTransactionById(id)
       .map(response -> {
-        log.info("Transaction found: {}", response.getTransactionId());
+        log.info("Transaction found: {}", response.getId());
         return ResponseEntity.ok(response);
       })
       .switchIfEmpty(Mono.fromCallable(() -> {
@@ -249,9 +249,9 @@ public class TransactionsApiDelegateImpl implements TransactionsApiDelegate {
 
     log.info("Getting transaction by transaction ID: {}", transactionId);
 
-    return transactionService.getTransactionByTransactionId(transactionId)
+    return transactionService.getTransactionById(transactionId)
       .map(response -> {
-        log.info("Transaction found: {}", response.getTransactionId());
+        log.info("Transaction found: {}", response.getId());
         return ResponseEntity.ok(response);
       })
       .switchIfEmpty(Mono.fromCallable(() -> {
@@ -329,6 +329,20 @@ public class TransactionsApiDelegateImpl implements TransactionsApiDelegate {
   }
 
   @Override
+  public Mono<ResponseEntity<TransactionResponse>> createCreditCardPayment(
+    Mono<CreditCardPaymentRequest> creditCardPaymentRequest,
+    ServerWebExchange exchange) {
+
+    return creditCardPaymentRequest
+      .flatMap(transactionService::createCreditCardPayment)
+      .map(ResponseEntity::ok)
+      .onErrorResume(error -> {
+        log.error("Error in credit card payment: {}", error.getMessage());
+        return Mono.just(ResponseEntity.badRequest().build());
+      });
+  }
+
+  @Override
   public Mono<ResponseEntity<DebitCardPurchaseResponse>> createDebitCardPurchase(
     Mono<DebitCardPurchaseRequest> debitCardPurchaseRequest,
     ServerWebExchange exchange) {
@@ -341,5 +355,18 @@ public class TransactionsApiDelegateImpl implements TransactionsApiDelegate {
 
         return Mono.just(ResponseEntity.badRequest().build());
       });
+  }
+
+  @Override
+  public Mono<ResponseEntity<Flux<TransactionResponse>>> getLastCardMovements(
+    String cardId,
+    ServerWebExchange exchange) {
+
+    log.info("Getting movements for card: {}", cardId);
+
+    Flux<TransactionResponse> movements = transactionService.getLastCardMovements(cardId)
+      .doOnComplete(() -> log.info("Movements retrieval completed for card: {}", cardId));
+
+    return Mono.just(ResponseEntity.ok(movements));
   }
 }

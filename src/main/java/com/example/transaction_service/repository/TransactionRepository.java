@@ -12,11 +12,13 @@ import java.time.LocalDateTime;
 @Repository
 public interface TransactionRepository extends ReactiveMongoRepository<Transaction, String> {
 
-  Mono<Transaction> findByTransactionId(String transactionId);
+  Mono<Transaction> findById(String transactionId);
 
   Flux<Transaction> findByAccountNumber(String accountNumber);
 
   Flux<Transaction> findByAccountNumberAndCreatedAtBetween(String accountNumber, LocalDateTime start, LocalDateTime end);
+
+  Flux<Transaction> findByCardIdOrderByCreatedAtDesc(String cardId);
 
   Flux<Transaction> findByStatus(Mono<TransactionStatus> status);
 

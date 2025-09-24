@@ -5,7 +5,7 @@ info:
   description: API for managing financial transactions (deposits, withdrawals, payments and transfers)
 
 servers:
-  - url: http://localhost:8080
+  - url: /api/v1
 
 paths:
   /transactions/transfer:
@@ -360,6 +360,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /transactions/credit-card-payment:
+    post:
+      summary: Create a credit card payment transaction
+      operationId: createCreditCardPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreditCardPaymentRequest'
+      responses:
+        '200':
+          description: Payment transaction created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+        '400':
+          description: Bad request - Validation errors
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /transactions/debit-purchase:
     post:
       summary: Create a debit card purchase transaction with cascade payment
@@ -389,6 +418,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /transactions/cards/{cardId}/movements:
+    get:
+      summary: Get all movements for a specific card ordered by date (newest first)
+      operationId: getLastCardMovements
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Card identifier
+          example: "684d1f4e8c3123456789abc"
+      responses:
+        '200':
+          description: List of card movements ordered by date (newest first)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransactionResponse'
 components:
   schemas:
     TransferRequest:
@@ -525,15 +575,9 @@ components:
     CreditCardChargeRequest:
       type: object
       required:
-        - transactionId
         - cardId
         - amount
-        - merchantName
       properties:
-        transactionId:
-          type: string
-          description: Unique transaction identifier
-          example: "TXN-001"
         cardId:
           type: string
           description: Credit card identifier
@@ -544,10 +588,6 @@ components:
           minimum: 0.01
           description: Charge amount
           example: 150.75
-        merchantName:
-          type: string
-          description: Merchant name where the charge was made
-          example: "Supermarket ABC"
         description:
           type: string
           description: Charge description
@@ -556,16 +596,34 @@ components:
           type: string
           description: Authorization code from the payment processor
           example: "AUTH-1234"
-        currency:
+    CreditCardPaymentRequest:
+      type: object
+      required:
+        - cardId
+        - amount
+      properties:
+        cardId:
           type: string
-          description: Currency code
-          example: "PEN"
-          default: "PEN"
+          description: Credit card identifier
+          example: "684d1f4e8c3123456789abc"
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          description: Payment amount
+          example: 500.00
+        description:
+          type: string
+          description: Payment description
+          example: "Credit card monthly payment"
+        authCode:
+          type: string
+          description: Authorization code from the payment processor
+          example: "PAY-AUTH-5678"
     TransactionResponse:
       type: object
       required:
         - id
-        - transactionId
         - accountNumber
         - operationType
         - operationDirection
@@ -577,10 +635,6 @@ components:
           type: string
           description: Internal transaction ID
           example: "64f3cbb5f8a1e53d2f7c34e1"
-        transactionId:
-          type: string
-          description: Business transaction ID
-          example: "TXN-001"
         accountNumber:
           type: string
           description: Account number
@@ -648,7 +702,7 @@ components:
       type: object
       required:
         - transactionId
-        - cardNumber
+        - cardId
         - amount
         - merchantName
         - accountsUsed
@@ -657,7 +711,7 @@ components:
           type: string
           description: Unique transaction identifier
           example: "DTX-123456789"
-        cardNumber:
+        cardId:
           type: string
           description: Debit card number
           example: "4111111111111111"
@@ -786,7 +840,7 @@ components:
 
     OperationType:
       type: string
-      enum: [DEPOSIT, WITHDRAWAL, TRANSFER_INTERNAL, TRANSFER_EXTERNAL, PAYMENT, MAINTENANCE_FEE, CREDIT_CARD_CHARGE, DEBIT_CARD_PURCHASE]
+      enum: [DEPOSIT, WITHDRAWAL, TRANSFER_INTERNAL, TRANSFER_EXTERNAL, PAYMENT, MAINTENANCE_FEE, CREDIT_CARD_CHARGE,CREDIT_CARD_PAYMENT, DEBIT_CARD_PURCHASE]
       description: Type of operation
       example: "DEPOSIT"
 
